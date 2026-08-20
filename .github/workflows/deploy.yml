@@ -16,11 +16,17 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Pages serves one site per repository, so both prototype versions ship in a
+# single artifact: V2 (main) at the site root, V1 frozen under /v1/.
+env:
+  V1_REF: v1-before-feedback
+  V1_BASE: /heizen-supply-chain-discovery/v1/
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout (V2 — main)
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -32,8 +38,25 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build
+      - name: Build V2 (site root)
         run: npm run build
+
+      - name: Checkout V1 (pre-feedback snapshot)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.V1_REF }}
+          path: v1-src
+
+      # V1 is built with a nested base so its asset URLs and the React Router
+      # basename (derived from import.meta.env.BASE_URL) both resolve under /v1/.
+      - name: Build V1 (/v1/ subpath)
+        working-directory: v1-src
+        run: |
+          npm ci
+          npx vite build --base="$V1_BASE"
+
+      - name: Add V1 to the artifact
+        run: cp -r v1-src/dist dist/v1
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
