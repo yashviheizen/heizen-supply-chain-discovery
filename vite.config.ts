@@ -3,9 +3,18 @@ import react from "@vitejs/plugin-react";
 import { copyFileSync, existsSync } from "node:fs";
 import { resolve } from "node:path";
 
+// Deploy-target-dependent public base path.
+//
 // GitHub Pages serves V2 from its own repository subpath; the original
 // repository's root URL now serves the frozen V1 (pre-feedback) prototype.
-const BASE = "/heizen-supply-chain-discovery-v2/";
+// Vercel, by contrast, serves the build at the domain root, so the subpath
+// must NOT be baked into asset URLs there -- doing so makes index.html
+// request /heizen-supply-chain-discovery-v2/assets/*, which 404s, leaving
+// React unmounted and the page blank.
+//
+// VERCEL is set to "1" for every Vercel build, so it distinguishes the two
+// targets without any extra configuration.
+const BASE = process.env.VERCEL ? "/" : "/heizen-supply-chain-discovery-v2/";
 
 /**
  * SPA fallback for GitHub Pages: copy the built index.html to 404.html.
